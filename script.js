@@ -115,7 +115,7 @@ class PlayerNodeAttribute extends VisibleNodeAttribute {
 
 
 document.addEventListener("dblclick", (ev) => {
-    var node = ev.target.closest("node")
+    var node = ev.target.closest(".node")
     if (node) {
         navigator.clipboard.writeText(node.getAttribute("data-id"));
     }
@@ -344,13 +344,16 @@ class VisibleOscillatorNode extends VisibleAudioNode {
         var an = this.ctx.createOscillator();
         if (this.attributes.length < 2) this.attributes = [
             new VisibleNodeAttribute("Frequency", 440, an.frequency, this.ctx),
-            new OscillatorShapeAttribute("Type", "sine", this.ctx, an)
+            new OscillatorShapeAttribute("Type", "sine", this.ctx, an),
+            new VisibleNodeAttribute("Detune", 0, an.detune, this.ctx)
         ]
         else {
             this.attributes[0].audioParam = an.frequency;
             this.attributes[0].handleChange(this.attributes[0].value);
             this.attributes[1].oscillator = an
             this.attributes[1].handleChange(this.attributes[1].value)
+            this.attributes[2].audioParam = an.detune
+            this.attributes[2].handleChange(this.attributes[2].value)
         }
         for (var v of Object.keys(this.connectSvg)) {
             if (activeNodes[v] instanceof VisibleEnvelopeNode && nowEnvelope) {
@@ -510,6 +513,10 @@ class VisibleBPMNode extends VisibleAudioNode {
         switch (n) {
             case 0:
                 return this.computeDelay();
+            case 1:
+                return this.beat;
+            case 2:
+                return this.beat % 4;
         }
     }
 
@@ -789,8 +796,7 @@ document.addEventListener("contextmenu", (ev) => {
         activeNodes[nodeId].connectSvg = {}
         if(activeNodes[nodeId].connections) activeNodes[nodeId].connections = []
         activeNodes[nodeId].audioNode.disconnect();
-    }
-    ev.preventDefault();
+    } ev.preventDefault();
 })
 
 
