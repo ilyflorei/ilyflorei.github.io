@@ -1,0 +1,18 @@
+hi :) 
+
+this is the nodesynth prototype !!
+
+ive also included a bunch of images to show what certain basic setups look like if you get stuck.
+
+thank u for trying out my side project.
+
+
+[------ BASICS -------]
+the only way to make sound in nodesynth so far is with an Oscillator Node, so go ahead and add one of those. then click the top bar to start dragging and click again to stop dragging it somewhere. 
+
+if you click the circle on the right of the node, you start connecting it to another node. click the circle on the left of another node to connect them.
+
+BUT! if you just connect an oscillator directly to an Audio Out you will end out with a wave that never ends.....
+
+so, add an envelope node, attatch the oscillator to the envelope, envelope to the audio out, and hit play! a little pluck will play :) you can play with the attack and release as you like. [BASIC_PLUCK.png]
+

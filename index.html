@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title></title>
+</head>
+
+<body>
+    <Svg>
+        <line id="connector" stroke-width="4px" stroke="#8300c4d6" x1="0" y1="0" x2="0" y2="0"></line>
+    </Svg>
+    <div id="nodeContainer">
+        <div class="node" id="nodeTemplate">
+            <div class="node-header">
+                <div class="nh-left">
+                    <h1 class="nh-title">NodeTitle</h1>
+                </div>
+                <div class="nh-right">
+                    <button class="nh-btn nh-btn-del">X</button>
+                    <button class="nh-btn nh-btn-cln">+</button>
+                </div>
+            </div>
+            <div class="node-body">
+                <div class="node-in node-connections">
+                    <button class="node-con-btn node-in-btn"></button>
+                </div>
+                <div class="node-main-body">
+                    <ul class="node-attributes">
+                        <li class="node-attr">
+                            <p class="node-attr-title">Node Attribute</p>
+                            <input class="node-attr-input" type="text" name="" id="">
+                        </li>
+                    </ul>
+                </div>
+                <div class="node-out node-connections">
+                    <button class="node-con-btn node-out-btn"></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <button id="addNode">Add Node</button>
+    <select name="nodes" id="addNodeSelect">
+        <option value="oscillator">Oscillator</option>
+        <option value="gain">Gain</option>
+        <option value="envelope">Envelope</option>
+        <option value="delay">Delay</option>
+        <option value="trn">Timed Repeat</option>
+        <option value="filter">Filter</option>
+        <option value="bpm">BPM</option>
+        <option value="cell">Cell</option>
+    </select>
+    <script src="./script.js"></script>
+</body>
+
+</html>

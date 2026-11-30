@@ -1,0 +1,156 @@
+@import url('https://fonts.googleapis.com/css2?family=Iosevka+Charon+Mono:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400;1,500;1,700&display=swap');
+
+* {
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+body {
+  font-family: "Iosevka Charon Mono", monospace;
+}
+
+
+.node {
+    user-select: none;
+    background: #aa00ffd6;
+    color: #31004a;
+    max-width: 290px;
+    min-width: 200px;
+    display: flex;
+    position: absolute;
+    flex-direction: column;
+}
+
+button, input {
+    font-family: 'Isoveka Charon Mono', monospace !important;
+}
+
+#addNode {
+    position: fixed;
+    bottom: 8px;
+    width: 128px;
+    padding: 8px;
+    background: black;
+    color: white;
+    left: 144px;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+    font-family: 'Iosevka Charon Mono', monospace;
+}
+#addNodeSelect {
+    position: fixed;
+    left: 8px;
+    font-family: 'Iosevka Charon Mono', monospace;
+    bottom: 8px;
+    width: 128px;
+        padding: 8px;
+    background: black;
+    color: white;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+}
+
+button {
+    cursor: pointer;
+}
+.nh-btn {
+    background: #ab00ff;
+    color: white;
+    border-radius: 50%;
+    padding: 0;
+    margin: 0;
+    outline: none;
+    border: none;
+    width: 20px;
+    height: 20px;
+    font-size: 9px;
+}
+
+
+
+.node-header {
+    height: 28px;
+    font-size: 9px !important;
+    display: flex;
+    padding: 4px;
+    justify-content: space-between;
+    background: #8300c4d6;
+}
+
+
+
+.node-body {
+    display: flex;
+    min-height: 32px;
+}
+
+.node-out {
+    justify-self: flex-end;
+    margin-left: auto;
+    margin-right: 4px;
+}
+
+.node-in {
+    margin-left: 4px;
+}
+
+
+.node-con-btn {
+    width: 8px;
+    height: 8px;
+    margin: 1px;
+    background-color: #8300c4d6;
+    outline: none;
+    border: none;
+    border-radius: 50%;
+}
+
+.node-attributes {
+    list-style: none;
+    margin: 6px;
+
+}
+
+.node-attr {
+    display: flex;
+    font-size: 16px;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+}
+
+.node-attr-input {
+    width: 64px;
+    margin-left: 8px;
+    border: none;
+    outline: none;
+    border-radius: 0;
+    background-color: #8300c4d6 ;
+}
+
+
+
+.node-connections {
+    width: 10px;
+    display: flex;
+    align-items: center;
+}
+
+#nodeContainer {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+}
+
+svg {
+    position: fixed;
+    pointer-events: none;
+    z-index: -1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    left: 0;
+    top: 0;
+}
