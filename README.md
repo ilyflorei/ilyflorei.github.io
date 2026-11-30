@@ -39,7 +39,7 @@ the cell node tells when in the beat to play. if you have a resolution of 4 and 
 the gain node does what it say, applies gain to the signal! calculates as a percentage so values can be from **0-1**. the gain node lets you put in numbers above 1 because i think its important that you can blow out the sound engine <333 it makes some cool noises somtimes
 ### filter
 the filter node lets you apply one of the following filters to the signal
-- `allpass` - an all pass filter (frequency shift)
+- `allpass` - an all pass filter (used to make phaser / flanger if ya know what ya doing!)
 - `bandpass` - band pass filter
 - `highpass` - high pass filter
 - `highshelf` - high shelf filter

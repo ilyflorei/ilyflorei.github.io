@@ -20,16 +20,25 @@ requestAnimationFrame(updateKCodes);
 
 
 
+
 class VisibleNodeAttribute {
-    constructor(title, defaultValue, audioParam, ctx) {
+    constructor(title, defaultValue, audioParam, ctx, changecb = (v) => { }) {
         this.title = title;
         this.defaultValue = defaultValue;
         this.audioParam = audioParam;
         this.ctx = ctx;
         this.isKCoded = false;
         this.kCodeConfig = null;
-        this.modGain = null; 
+        this.modGain = null;
         this.id = Math.random().toString(36).substring(2);
+        this.changecb = changecb;
+    }
+
+    make(currentAttributeHtml) {
+        currentAttributeHtml.querySelector(".node-attr-title").textContent = this.title;
+        currentAttributeHtml.querySelector(".node-attr-input").value = this.defaultValue;
+        currentAttributeHtml.querySelector("input").addEventListener("change", (ev) => this.handleChange(ev.target.value))
+        return currentAttributeHtml;
     }
 
     handleChange(value) {
@@ -47,7 +56,7 @@ class VisibleNodeAttribute {
             var nodeId = ab[0];
             var exDat = ab.length > 1 && ab[1] !== "" ? parseFloat(ab[1]) : 1;
 
-            this.disableKCode(); 
+            this.disableKCode();
             this.isKCoded = true;
             this.kCodeConfig = { channel, nodeId, multiplier: exDat };
 
@@ -70,8 +79,10 @@ class VisibleNodeAttribute {
             this.disableKCode();
             if (!isNaN(parseFloat(value))) {
                 this.audioParam.setTargetAtTime(parseFloat(value), this.ctx.currentTime, 0.0001);
+                if (this.changecb) this.changecb(parseFloat(value))
             }
         }
+
     }
 
     disableKCode() {
@@ -81,7 +92,7 @@ class VisibleNodeAttribute {
         if (this.modGain) {
             try {
                 this.modGain.disconnect();
-            } catch (e) {}
+            } catch (e) { }
             this.modGain = null;
         }
     }
@@ -100,6 +111,50 @@ class VisibleNodeAttribute {
     }
 }
 
+
+class AudioFileNodeAttribute extends VisibleNodeAttribute {
+    /**
+     * 
+     * @param {*} title 
+     * @param {*} defaultValue 
+     * @param {*} audioParam 
+     * @param {AudioContext} ctx 
+     */
+    constructor(title, audioParam, ctx) {
+        super(title, 0, audioParam, ctx)
+        this.title = title;
+        this.defaultValue = 0;
+        this.audioParam = audioParam;
+        this.ctx = ctx;
+
+        this.id = Math.random().toString(36).substring(2);
+    }
+
+    async handleChange(inputFile) {
+        const soundBuffer = await inputFile.arrayBuffer()
+        const sampleBuffer = await this.ctx.decodeAudioData(soundBuffer)
+        console.log(sampleBuffer);
+        this.audioParam.buffer = sampleBuffer;
+    }
+
+    make(currentAttributeHtml) {
+        currentAttributeHtml.querySelector(".node-attr-title").textContent = this.title;
+        var inputEl = currentAttributeHtml.querySelector(".node-attr-input")
+        inputEl.type = "file";
+        inputEl.addEventListener("change", async (ev) => {
+            console.log(inputEl.files)
+            if (inputEl.files.length > 0)
+                this.handleChange(inputEl.files[0])
+        })
+        return currentAttributeHtml;
+
+    }
+
+    tick() { }
+    disableKCode() { }
+
+}
+
 class PlayerNodeAttribute extends VisibleNodeAttribute {
     constructor(title, defaultValue, cb) {
         super(title, defaultValue, null, null)
@@ -112,6 +167,8 @@ class PlayerNodeAttribute extends VisibleNodeAttribute {
         this.cb(value)
     }
 }
+
+
 
 
 document.addEventListener("dblclick", (ev) => {
@@ -139,17 +196,34 @@ class VisibleNode {
         this.template = template;
         this.pickedUp = false;
         this.connectSvg = {};
-
+        this.cNodeType = "effect"
     }
 
-    onChangedAttribute(attributeIndex, v) {
-        this.attributes[attributeIndex].handleChange(v);
-    }
+
 
     cleanup() { }
 
     make() {
         this.templateInstance = this.template.cloneNode(true);
+        switch (this.cNodeType) {
+            case "time":
+                this.templateInstance.style.setProperty("--node-header", "#c40000d6")
+                this.templateInstance.style.setProperty("--node-btn", "#ff0000")
+                this.templateInstance.style.setProperty("--node-btn-text", "white")
+                this.templateInstance.style.setProperty("--node-main", "#ff0000d6")
+                this.templateInstance.style.setProperty("--node-text", "#4a0000")
+                break;
+            case "source":
+                this.templateInstance.style.setProperty("--node-header", "#00c421d6")
+                this.templateInstance.style.setProperty("--node-btn", "#00ff2b")
+                this.templateInstance.style.setProperty("--node-btn-text", "white")
+                this.templateInstance.style.setProperty("--node-main", "#00ff2bd6")
+                this.templateInstance.style.setProperty("--node-text", "#004a0c")
+                break;
+            case "effect":
+            default:
+                break;
+        }
         this.templateInstance.setAttribute("data-id", this.id);
         this.templateInstance.querySelector(".nh-title").textContent = this.title;
         if (!this.hasIn) this.templateInstance.querySelector(".node-in").style.display = "none";
@@ -163,9 +237,7 @@ class VisibleNode {
             this.templateInstance.remove();
         })
         this.attributes.forEach((attribute, i) => {
-            currentAttributeHtml.querySelector(".node-attr-title").textContent = attribute.title;
-            currentAttributeHtml.querySelector(".node-attr-input").value = attribute.defaultValue;
-            currentAttributeHtml.querySelector("input").addEventListener("change", (ev) => this.onChangedAttribute(i, ev.target.value))
+            currentAttributeHtml = attribute.make(currentAttributeHtml);
             attributeList.appendChild(currentAttributeHtml);
             if (i < this.attributes.length - 1)
                 currentAttributeHtml = currentAttributeHtml.cloneNode(true)
@@ -195,7 +267,6 @@ class VisibleAudioNode extends VisibleNode {
          * */
         this.audioNode = null
         this.ctx = ctx;
-        ctx.createBiquadFilter().type = ""
     }
 
     getDataChannel(n, author, exDat) {
@@ -203,11 +274,11 @@ class VisibleAudioNode extends VisibleNode {
     }
 
     cleanup() {
-        if (!this.audioNode) return;
-        this.audioNode.disconnect();
         Object.entries(this.connectSvg).forEach((v) => {
             v[1].remove();
         })
+
+        if (!this.audioNode) return;
         Object.values(activeNodes).forEach((v) => {
             try {
                 if (v.audioNode) v.audioNode.disconnect(this.audioNode);
@@ -215,6 +286,7 @@ class VisibleAudioNode extends VisibleNode {
                 console.log("not connected to node");
             }
         })
+        this.audioNode.disconnect();
         try {
 
             this.audioNode.stop()
@@ -243,8 +315,6 @@ class VisibleAudioNode extends VisibleNode {
     }
 
 }
-
-
 
 
 class VisibleOutNode extends VisibleNode {
@@ -303,29 +373,11 @@ class TextAttribute extends VisibleNodeAttribute {
     }
 }
 
-
-class VisibleOscillatorNode extends VisibleAudioNode {
-    /**
-     * 
-     * @param {*} id 
-     * @param {*} template 
-     * @param {AudioContext} ctx 
-     */
-    constructor(id, template, ctx) {
-        super(id, "Oscillator Node", true, true, template, ctx)
+class VisibleAudioSourceNode extends VisibleAudioNode {
+    constructor(id, template, hasIn, hasOut, title, ctx) {
+        super(id, title, hasIn, hasOut, template, ctx)
         this.started = false;
-        this.audioNode = this.initOscillator(false)
-    }
-
-    connect(svg, other) {
-        if(!(other instanceof VisibleOscillatorNode))
-            return super.connect(svg, other);
-
-        this.connectSvg[other.id] = svg;
-        svg.setAttribute("data-from", this.id)
-        svg.setAttribute("data-to", other.id)
-        this.audioNode.connect(other.audioNode.frequency)
-        return true;
+        this.cNodeType = "source"
     }
 
     make() {
@@ -340,12 +392,135 @@ class VisibleOscillatorNode extends VisibleAudioNode {
         return t;
     }
 
-    initOscillator(nowEnvelope) {
+
+    initAudioSource(nowEnvelope) {
+
+    }
+
+
+    start() {
+        this.started = !this.started
+        if (this.started) {
+            this.initOscillator();
+            this.audioNode.start()
+        } else {
+            this.audioNode.stop()
+        }
+    }
+
+    oneShot() {
+        var osc = this.initAudioSource(true)
+        osc.start()
+        osc.stop(this.ctx.currentTime + 12);
+        setTimeout(() => {
+            osc.disconnect()
+        }, 1000 * 12);
+    }
+
+
+}
+
+
+class VisibleWhiteNoiseNode extends VisibleAudioSourceNode {
+    /**
+     * 
+     * @param {*} id 
+     * @param {*} template 
+     * @param {AudioContext} ctx 
+     */
+    constructor(id, template, ctx) {
+        super(id, template, true, true, "White Noise", ctx)
+        this.audioNode = ctx.createBufferSource();
+        this.noiseData = new Float32Array(44100 * 5);
+        this.noiseBuffer = ctx.createBuffer(1, this.noiseData.length, ctx.sampleRate)
+        this.makeNoiseData();
+    }
+
+    initAudioSource(nowEnvelope) {
+        var noiseData = this.makeNoiseData()
+        var buffer = this.ctx.createBuffer(1, this.noiseData.length, this.ctx.sampleRate)
+        buffer.getChannelData(0).set(noiseData)
+        var an = this.ctx.createBufferSource();
+        an.buffer = buffer;
+        an.loop = true;
+
+        for (var v of Object.keys(this.connectSvg)) {
+            if (activeNodes[v] instanceof VisibleEnvelopeNode && nowEnvelope) {
+                activeNodes[v].triggerCV();
+
+                let clone = Object.assign(Object.create(Object.getPrototypeOf(activeNodes[v])), activeNodes[v])
+                clone.audioNode = this.ctx.createGain();
+                clone.reInit();
+                an.connect(clone.audioNode)
+                clone.connections.forEach((v) => {
+                    if (v.audioNode)
+                        clone.audioNode.connect(v.audioNode);
+                    else if (v instanceof VisibleOutNode)
+                        clone.audioNode.connect(this.ctx.destination);
+                })
+                var offsetStacking = 0;
+                clone.attributes.forEach((v) => {
+                    v.now(offsetStacking)
+                    offsetStacking += v.getOffset();
+                })
+            }
+        }
+
+        return an;
+    }
+
+    makeNoiseData() {
+        var noiseData = new Float32Array(44100 * 5);
+        for (var i = 0, imax = noiseData.length; i < imax; i++) {
+            noiseData[i] = Math.random() * 2 - 1;
+        }
+        return noiseData;
+    }
+
+
+}
+
+class VisibleOscillatorNode extends VisibleAudioSourceNode {
+    /**
+     * 
+     * @param {*} id 
+     * @param {*} template 
+     * @param {AudioContext} ctx 
+     */
+    constructor(id, template, ctx) {
+        super(id, template, true, true, "Oscillator Node", ctx)
+        this.audioNode = this.initAudioSource(false)
+        this.fmScaling = 0.5;
+    }
+
+    connect(svg, other) {
+        if (!(other instanceof VisibleOscillatorNode))
+            return super.connect(svg, other);
+
+        this.connectSvg[other.id] = svg;
+        svg.setAttribute("data-from", this.id)
+        svg.setAttribute("data-to", other.id)
+        this.connectModulator(other)
+        return true;
+    }
+
+
+    connectModulator(other) {
+        // var gn = this.ctx.createGain()
+        this.audioNode.connect(other.audioNode.frequency)
+        // gn.gain.setValueAtTime(Math.pow(this.fmScaling, 2.5) * other.audioNode.frequency.value * 8.0, this.ctx.currentTime)
+        // gn.connect(other.audioNode.frequency)
+    }
+
+    initAudioSource(nowEnvelope) {
         var an = this.ctx.createOscillator();
         if (this.attributes.length < 2) this.attributes = [
             new VisibleNodeAttribute("Frequency", 440, an.frequency, this.ctx),
             new OscillatorShapeAttribute("Type", "sine", this.ctx, an),
-            new VisibleNodeAttribute("Detune", 0, an.detune, this.ctx)
+            new VisibleNodeAttribute("Detune", 0, an.detune, this.ctx),
+            new PlayerNodeAttribute("FM Scaling", 0.5, (v) => {
+                this.fmScaling = v;
+            })
         ]
         else {
             this.attributes[0].audioParam = an.frequency;
@@ -357,7 +532,7 @@ class VisibleOscillatorNode extends VisibleAudioNode {
         }
         for (var v of Object.keys(this.connectSvg)) {
             if (activeNodes[v] instanceof VisibleEnvelopeNode && nowEnvelope) {
-                activeNodes[v].triggerCV(); 
+                activeNodes[v].triggerCV();
 
                 let clone = Object.assign(Object.create(Object.getPrototypeOf(activeNodes[v])), activeNodes[v])
                 clone.audioNode = this.ctx.createGain();
@@ -376,8 +551,8 @@ class VisibleOscillatorNode extends VisibleAudioNode {
                 })
             }
             else if (activeNodes[v].audioNode) {
-                if(activeNodes[v].audioNode instanceof OscillatorNode)
-                    an.connect(activeNodes[v].audioNode.frequency);
+                if (activeNodes[v].audioNode instanceof OscillatorNode)
+                    this.connectModulator(activeNodes[v]);
                 else
                     an.connect(activeNodes[v].audioNode);
             }
@@ -388,36 +563,20 @@ class VisibleOscillatorNode extends VisibleAudioNode {
         return an;
     }
 
-    oneShot() {
-        var osc = this.initOscillator(true)
-        osc.start()
-        osc.stop(this.ctx.currentTime + 12);
-        setTimeout(() => {
-            osc.disconnect()
-        }, 1000 * 12);
-    }
 
-    start() {
-        this.started = !this.started
-        if (this.started) {
-            this.initOscillator();
-            this.audioNode.start()
-        } else {
-            this.audioNode.stop()
-        }
-    }
 }
 
 class TimedRepeatVisibleNode extends VisibleAudioNode {
     constructor(id, template, ctx) {
         super(id, "Timed Repeat Node", false, true, template, ctx)
+        this.cNodeType = "time";
         this.attributes = [
             new PlayerNodeAttribute("Interval", 500, (v) => {
                 Object.entries(this.timeouts).forEach((tm) => {
                     clearTimeout(tm[1]);
                     var n = this.makeInterval(activeNodes[tm[0]]);
                     if (n)
-                        this.timeouts[tm[1]] = n;
+                        this.timeouts[tm[0]] = n;
                 })
             })
         ]
@@ -431,16 +590,11 @@ class TimedRepeatVisibleNode extends VisibleAudioNode {
 
 
     connect(svg, other) {
-        if (!other instanceof VisibleOscillatorNode) return false;
+        if (!(other instanceof VisibleAudioSourceNode)) return false;
         this.connectSvg[other.id] = svg;
         svg.setAttribute("data-from", this.id)
         svg.setAttribute("data-to", other.id)
         svg.addEventListener("click", (ev) => {
-            var svgId = svg.getAttribute("data-to", other.id);
-            ev.target.remove();
-            this.connectSvg[svgId] = null
-            clearTimeout(this.timeouts[svgId])
-            this.timeouts[svgId] = null;
         })
         this.timeouts[other.id] = this.makeInterval(other);
     }
@@ -457,6 +611,7 @@ class TimedRepeatVisibleNode extends VisibleAudioNode {
 class VisibleCellNode extends VisibleAudioNode {
     constructor(id, template, ctx) {
         super(id, "Cell", true, true, template, ctx)
+        this.cNodeType = "time";
         this.offset = 0;
         this.attributes = [
             new PlayerNodeAttribute("Offset", 0, (v) => {
@@ -467,7 +622,7 @@ class VisibleCellNode extends VisibleAudioNode {
     }
 
     connect(svg, other) {
-        if (!other instanceof OscillatorNode) return false;
+        if (!(other instanceof VisibleAudioSourceNode)) return false;
         this.connectSvg[other.id] = svg;
         svg.setAttribute("data-from", this.id)
         svg.setAttribute("data-to", other.id)
@@ -486,9 +641,76 @@ class VisibleCellNode extends VisibleAudioNode {
 }
 
 
+class VisibleSequenceNode extends VisibleAudioNode {
+    constructor(id, template, ctx) {
+        super(id, "Sequence Node", true, true, template, ctx)
+        this.cNodeType = "time";
+        this.sequence = [];
+        this.attributes = [
+            new PlayerNodeAttribute("Sequence", 0, (v) => {
+                this.sequence = v.split("").map((v) => parseInt(v) == 1);
+            })
+        ]
+        this.oscillators = []
+    }
+
+    connect(svg, other) {
+        if (!(other instanceof VisibleAudioSourceNode)) return false;
+        this.connectSvg[other.id] = svg;
+        svg.setAttribute("data-from", this.id)
+        svg.setAttribute("data-to", other.id)
+        svg.addEventListener("click", (ev) => {
+        })
+        this.oscillators.push(other);
+    }
+
+    beat(resolution, beat) {
+        if (this.sequence[beat % resolution]) {
+            this.oscillators.forEach((osc) => osc.oneShot())
+        }
+
+    }
+
+}
+
+// ADDED: Helper to get the exact center coordinates of an in/out button
+function getPortCoords(nodeEl, selector) {
+    const btn = nodeEl.querySelector(selector);
+    const rect = btn.getBoundingClientRect();
+    return {
+        x: rect.left + rect.width / 2 + window.scrollX,
+        y: rect.top + rect.height / 2 + window.scrollY
+    };
+}
+
+function updateNodeConnections(nodeEl) {
+    const nodeId = nodeEl.getAttribute("data-id");
+
+    const outLines = document.querySelectorAll(`line[data-from="${nodeId}"]`);
+    if (outLines.length > 0) {
+        const outPos = getPortCoords(nodeEl, ".node-out-btn");
+        outLines.forEach(line => {
+            line.setAttribute("x1", outPos.x);
+            line.setAttribute("y1", outPos.y);
+        });
+    }
+
+    const inLines = document.querySelectorAll(`line[data-to="${nodeId}"]`);
+    if (inLines.length > 0) {
+        const inPos = getPortCoords(nodeEl, ".node-in-btn");
+        inLines.forEach(line => {
+            line.setAttribute("x2", inPos.x);
+            line.setAttribute("y2", inPos.y);
+        });
+    }
+}
+
+
+
 class VisibleBPMNode extends VisibleAudioNode {
     constructor(id, template, ctx) {
         super(id, "BPM Node", false, true, template, ctx)
+        this.cNodeType = "time";
         this.bpm = 140;
         this.resolution = 1;
         this.attributes = [
@@ -516,12 +738,14 @@ class VisibleBPMNode extends VisibleAudioNode {
             case 1:
                 return this.beat;
             case 2:
-                return this.beat % 4;
+                return this.beat % this.attributes[1].value;
+            case 3:
+                return ((performance.now() - this.startOffset) % (this.computeDelay() * this.attributes[1].value)) / this.computeDelay() * this.attributes[1].value;
         }
     }
 
     computeDelay() {
-        return Math.floor((60 / this.attributes[0].value) * (1000 / this.attributes[1].value))
+        return Math.floor((60 / this.attributes[0].value) * 1000)
     }
 
     /**
@@ -539,7 +763,7 @@ class VisibleBPMNode extends VisibleAudioNode {
     }
 
     connect(svg, other) {
-        if (!other instanceof VisibleCellNode) return false;
+        if (!(other instanceof VisibleCellNode) && !(other instanceof VisibleSequenceNode)) return false;
         this.connectSvg[other.id] = svg;
         svg.setAttribute("data-from", this.id)
         svg.setAttribute("data-to", other.id)
@@ -561,7 +785,7 @@ class EnvelopeAttribute extends VisibleNodeAttribute {
         }
         if (this.value && !isNaN(v)) {
             var playtime = this.ctx.currentTime + v + offset;
-            this.audioParam.exponentialRampToValueAtTime(this.gain, playtime, 0.0001);
+            this.audioParam.exponentialRampToValueAtTime(this.gain, playtime);
         }
     }
 
@@ -575,7 +799,6 @@ class EnvelopeAttribute extends VisibleNodeAttribute {
         this.value = defaultValue;
         this.an = an;
         this.isLast = isLast
-        console.log(this.gain)
 
     }
 
@@ -655,7 +878,7 @@ class VisibleEnvelopeNode extends VisibleAudioNode {
 
     connect(svg, other) {
         if (other instanceof VisibleOscillatorNode) {
-            alert("Envelopes must come after oscillators.");
+            alert("Envelopes must come after oscillators..");
             return;
         }
         super.connect(svg, other)
@@ -677,6 +900,128 @@ class VisibleGainNode extends VisibleAudioNode {
 
 
 
+class VisibleConvolverNode extends VisibleAudioNode {
+    /**
+     * 
+     * @param {*} id 
+     * @param {*} template 
+     * @param {*} ctx 
+     */
+    constructor(id, template, ctx) {
+        super(id, "Convolver Node", true, true, template, ctx);
+        this.audioNode = this.ctx.createConvolver()
+
+        this.attributes = [
+            new AudioFileNodeAttribute("Impulse Response", this.audioNode, ctx)
+        ]
+    }
+}
+
+
+class VisibleCompressorNode extends VisibleAudioNode {
+    constructor(id, template, ctx) {
+        super(id, "Compressor Node", true, true, template, ctx)
+        this.audioNode = this.ctx.createDynamicsCompressor();
+        this.attributes = [
+            new VisibleNodeAttribute("Attack", 0.003, this.audioNode.attack, ctx),
+            new VisibleNodeAttribute("Release", 0.25, this.audioNode.release, ctx),
+            new VisibleNodeAttribute("Ratio", 12, this.audioNode.ratio, ctx),
+            new VisibleNodeAttribute("Knee", 30, this.audioNode.knee, ctx),
+            new VisibleNodeAttribute("Threshold", -24, this.audioNode.threshold, ctx)
+        ]
+    }
+}
+
+
+
+class VisibleWaveshaperNode extends VisibleAudioNode {
+    constructor(id, template, ctx) {
+        super(id, "Waveshaper Node", true, true, template, ctx)
+        this.audioNode = this.ctx.createWaveShaper();
+        this.curves = {}
+        this.intensityCV = this.ctx.createConstantSource();
+        this.intensityCV.start()
+        this.attributes = [
+            new PlayerNodeAttribute("Shape", "sinfold", (v) => {
+                this.setCurve()
+            }),
+            new VisibleNodeAttribute("Drive", 1, this.intensityCV.offset, ctx, (v) => {
+                this.setCurve(v)
+            })
+        ]
+    }
+
+    setCurve(intesnity = Infinity) {
+        if(intesnity == Infinity) intesnity = this.intensityCV.offset;
+
+        switch (this.attributes[0].value) {
+            case "sin":
+                this.audioNode.curve = this.getSinfoldCurve(intesnity);
+                break;
+            case "clip":
+                this.audioNode.curve = this.getClipCurve(intesnity)
+                break
+            case "analog":
+                this.audioNode.curve = this.getAnalogCurve(intesnity)
+                break
+            default:
+            case "tanh":
+                this.audioNode.curve = this.getTanhCurve(intesnity)
+                break
+        }
+    }
+
+    cleanup() {
+        this.intensityCV.stop()
+        this.intensityCV = null;
+        super.cleanup();
+    }
+
+    getSinfoldCurve(d) {
+        const curve = new Float32Array(44100);
+        for (let i = 0; i < 44100; ++i) {
+            const x = (i * 2) / 44100 - 1;
+            curve[i] = Math.sin(x * Math.PI * d);
+        }
+        return curve;
+    }
+
+    getAnalogCurve(d) {
+        const curve = new Float32Array(44100);
+        const deg = Math.PI / 180;
+        for (let i = 0; i < 44100; ++i) {
+            const x = (i * 2) / 44100 - 1;
+            curve[i] = ((3 + d) * x * 20 * deg) / (Math.PI + d * Math.abs(x));
+        }
+        return curve;
+    }
+
+    getTanhCurve(d) {
+        const curve = new Float32Array(44100);
+        for (let i = 0; i < 44100; ++i) {
+            const x = (i * 2) / 44100 - 1;
+            curve[i] = Math.tanh(d * x);
+        }
+        return curve;
+    }
+
+    getClipCurve(d) {
+        const n_samples = 44100;
+        const curve = new Float32Array(n_samples);
+        for (let i = 0; i < n_samples; ++i) {
+            const x = (i * 2) / n_samples - 1;
+            if (x > d) curve[i] = d;
+            else if (x < -d) curve[i] = -d;
+            else curve[i] = x;
+        }
+        return curve;
+    }
+
+
+
+
+}
+
 class VisibleFilterNode extends VisibleAudioNode {
 
     constructor(id, template, ctx) {
@@ -696,7 +1041,7 @@ class VisibleDelayNode extends VisibleAudioNode {
     constructor(id, template, ctx) {
         super(id, "Delay Node", true, true, template, ctx);
         this.audioNode = this.ctx.createDelay()
-        this.audioNode.delayTime = 0.1
+        this.audioNode.delayTime.setValueAtTime(0.1, this.ctx.currentTime);
         this.attributes = [
             new VisibleNodeAttribute("Delay", 0.1, this.audioNode.delayTime, ctx)
         ]
@@ -723,6 +1068,7 @@ document.addEventListener("mousemove", (ev) => {
     if (heldNode) {
         heldNode.style.left = (ev.clientX - heldOffset.x) + "px"
         heldNode.style.top = (ev.clientY - heldOffset.y) + "px"
+        updateNodeConnections(heldNode);
     }
     if (heldConnector) {
         connectorSvg.setAttribute("x2", ev.clientX)
@@ -736,11 +1082,6 @@ document.addEventListener("click", (ev) => {
 
 
     if (heldNode) {
-        var nodeId = heldNode.getAttribute("data-id")
-        Object.values(activeNodes[nodeId].connectSvg).forEach((v) => {
-            v.setAttribute("x1", parseFloat(heldNode.style.left.replace("px", "")))
-            v.setAttribute("y1", parseFloat(heldNode.style.top.replace("px", "")))
-        })
         heldNode = null;
         return;
     }
@@ -794,7 +1135,7 @@ document.addEventListener("contextmenu", (ev) => {
             v[1].remove()
         })
         activeNodes[nodeId].connectSvg = {}
-        if(activeNodes[nodeId].connections) activeNodes[nodeId].connections = []
+        if (activeNodes[nodeId].connections) activeNodes[nodeId].connections = []
         activeNodes[nodeId].audioNode.disconnect();
     } ev.preventDefault();
 })
@@ -851,6 +1192,26 @@ document.addEventListener("DOMContentLoaded", () => {
                 break;
             case "delay":
                 activeNodes[uuid] = new VisibleDelayNode(uuid, nodeTemplate, audioCtx)
+                nodeContainer.appendChild(activeNodes[uuid].make())
+                break;
+            case "noise":
+                activeNodes[uuid] = new VisibleWhiteNoiseNode(uuid, nodeTemplate, audioCtx)
+                nodeContainer.appendChild(activeNodes[uuid].make())
+                break;
+            case "convolver":
+                activeNodes[uuid] = new VisibleConvolverNode(uuid, nodeTemplate, audioCtx);
+                nodeContainer.appendChild(activeNodes[uuid].make())
+                break;
+            case "compressor":
+                activeNodes[uuid] = new VisibleCompressorNode(uuid, nodeTemplate, audioCtx);
+                nodeContainer.appendChild(activeNodes[uuid].make())
+                break;
+            case "waveshaper":
+                activeNodes[uuid] = new VisibleWaveshaperNode(uuid, nodeTemplate, audioCtx);
+                nodeContainer.appendChild(activeNodes[uuid].make())
+                break;
+            case "sequence":
+                activeNodes[uuid] = new VisibleSequenceNode(uuid, nodeTemplate, audioCtx);
                 nodeContainer.appendChild(activeNodes[uuid].make())
                 break;
             default:

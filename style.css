@@ -8,13 +8,14 @@
 
 body {
   font-family: "Iosevka Charon Mono", monospace;
+  background: rgb(30, 26, 37);
 }
 
 
 .node {
     user-select: none;
-    background: #aa00ffd6;
-    color: #31004a;
+    background: var(--node-main);;
+    color: var(--node-text);
     max-width: 290px;
     min-width: 200px;
     display: flex;
@@ -57,8 +58,8 @@ button {
     cursor: pointer;
 }
 .nh-btn {
-    background: #ab00ff;
-    color: white;
+    background: var(--node-btn);
+    color: var(--node-btn-txt);
     border-radius: 50%;
     padding: 0;
     margin: 0;
@@ -69,7 +70,13 @@ button {
     font-size: 9px;
 }
 
-
+:root {
+    --node-header: #8300c4d6;
+    --node-btn: #ab00ff;
+    --node-btn-txt: white;
+    --node-main: #aa00ffd6;
+    --node-text: #31004a;
+}
 
 .node-header {
     height: 28px;
@@ -77,7 +84,7 @@ button {
     display: flex;
     padding: 4px;
     justify-content: space-between;
-    background: #8300c4d6;
+    background: var(--node-header);
 }
 
 
@@ -102,7 +109,7 @@ button {
     width: 8px;
     height: 8px;
     margin: 1px;
-    background-color: #8300c4d6;
+    background-color: var(--node-header);
     outline: none;
     border: none;
     border-radius: 50%;
@@ -127,7 +134,7 @@ button {
     border: none;
     outline: none;
     border-radius: 0;
-    background-color: #8300c4d6 ;
+    background-color: var(--node-header) ;
 }
 
 
