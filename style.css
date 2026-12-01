@@ -46,7 +46,35 @@ button, input {
     font-family: 'Iosevka Charon Mono', monospace;
     bottom: 8px;
     width: 128px;
-        padding: 8px;
+    padding: 8px;
+    background: black;
+    color: white;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+}
+
+#save {
+    position: fixed;
+    left: 288px;
+    font-family: 'Iosevka Charon Mono', monospace;
+    bottom: 8px;
+    width: 128px;
+    padding: 8px;
+    background: black;
+    color: white;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+}
+
+#load {
+    position: fixed;
+    left: 432px;
+    font-family: 'Iosevka Charon Mono', monospace;
+    bottom: 8px;
+    width: 128px;
+    padding: 8px;
     background: black;
     color: white;
     border-radius: 8px;

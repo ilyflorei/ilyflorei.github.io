@@ -61,6 +61,28 @@ delay delays the signal by a specific time (*in seconds*). this means that if yo
 ![looping](/images/Pasted%20image%2020261130020900.png)
 *a pluck going into a delay feedback loop, 100ms delay, where each iteration the sound gets 0.6x quieter*
 
+
+### white noise
+generates white noise every play / one shot. this means to generate a continuous stream of white noise, you should attatch a Timed Repeat node to it
+
+### waveshaper
+shapes the wave according to the curve and drive. the drive is not normalised, meaning different distortion types will have different ranges
+ - `clip` - hard clip distortion (drive = threshold)
+ - `analog` - analog distortion (drive = drive)
+ - `tanh` - tanh distortion
+ - `sin` - sinfold distortion (drive = n folds)
+
+### convolver 
+convolver reverb based on the inputted impulse response.
+
+### compressor
+basic compressor node.
+
+### sequencer 
+like multiple cell nodes squeezed into one. the sequence is a list of 0s and 1s based on if the sequencer node should hit on that offset or not
+
+e.g `1010` will hit on the first and third beat.
+
 ## advanced
 
 here is where i talk about **data channels**. fancy name for getting things other than sound from nodes. let's say i wanted the output of an envelope to modulate the frequency of an oscillator, going from 440hz to 0hz. this would be like a pitch envelope in a wavetable synth. the way i would do this is by typing the following into the frequency input of the oscillator
@@ -69,24 +91,17 @@ here is where i talk about **data channels**. fancy name for getting things othe
 
 here the `)` means "data channel 0". each data channel has a symbol, and that symbol corresponds to the symbol above that number on the keyboard! so data channel 0 is `)`, data channel one is `!` etc.
 
-`NODE_ID` needs to be replaced with the Node ID of the envelope node you want to modulate the oscillator's pitch. the only way to find that information out right now is by using inspect element, selecting the node and finding the `data-id` attribute. the screenshot below shows you how to do that
+`NODE_ID` needs to be replaced with the Node ID of the envelope node you want to modulate the oscillator's pitch. to find the node id of a node, just double click the middle of it :)
 
 `/440` means "multiply the output of the envelope by 440", so when the envelope is at max it is `1*440=440` and when the envelope reaches 0 the frequeny becomes `0*440=0`, making a pitch drop.
 
-### firefox
+below is a list of nodes that broadcast data channels
 
-![sd](/images/Pasted%20image%2020261130021518.png)
-*Right click, inspect element, click this button*
-
-![asd](/images/Pasted%20image%2020261130021542.png)
-*Click on any part of the node that you want to find the ID of*
-
-![asd](/images/Pasted%20image%2020261130021701.png)
-*Find the data-id of that node, double click it and copy the whole thing starting from 0.*
-
-Currently, only two nodes use data channels, and the each only have one
 ### BPM Node
 - `0` / `)` - Broadcasts the delay, in seconds between each beat. Useful for Delay Time
+- `1` / `!` - Broadcasts the current beat number
+- `2` / `"` - Broadcasts the current progress through the bar (0, 1, 2, 3 for a 4 bar loop)
+- `3` / `£` - Broadcasts the current progress through a bar in percentage.
 
 ### Envelope Node
 - `0` / `)` - Broadcasts the current amplitude of the envelope, as a number between 0 and 1. An oscillator MUST be playing the envelope for it to process where in the envelope it is.
@@ -103,21 +118,19 @@ who the fuck is claude brah 😂😂😂😂
 - [x] Delay Node
 - [x] Envelope Modulation
 - [ ] Frequency Modulation
-- [ ] White Noise
-	- [ ] Extrapolate code from OscillatorNode to create a generic PlayableVisibleAudioNode class for noise, oscillators, audio files, etc. 
-- [ ] WaveShaper Node
-- [ ] Convolver Node
-- [ ] Compressor Node
+- [X] White Noise
+	- [x] Extrapolate code from OscillatorNode to create a generic PlayableVisibleAudioNode class for noise, oscillators, audio files, etc. 
+- [x] WaveShaper Node
+- [x] Convolver Node
+- [x] Compressor Node
 - [ ] LFO Node
 - [ ] Sound File Node
-- [ ] Sequencer Node
+- [x] Sequencer Node
 - [ ] Custom Node API
 - [ ] Clone Button
-- [ ] UI Redesign
+- [x] UI Redesign
 - [ ] ADSR Envelope not just AR
 
 # Known Bugs
-- The lines are fucked i know
-- Sometimes when you disconnect or delete stuff the entire audio engine stops working bc of a thrown error
 - you shouldnt be able to delete the audio out really?
 - audio fucks when you tab out, need it to pause really.
