@@ -106,6 +106,14 @@ below is a list of nodes that broadcast data channels
 ### Envelope Node
 - `0` / `)` - Broadcasts the current amplitude of the envelope, as a number between 0 and 1. An oscillator MUST be playing the envelope for it to process where in the envelope it is.
 
+### Dummy Timing Node
+This nodes entire purpose is to give some basic data that you can use in your nodes.
+- `0` / `)` -1 / 1 Range value, completing a sin wave at the inputted Hz rate
+- `1` / `!` 0 / 1 Range value, completing a sin wave at the inputted Hz rate
+- `2` / `"` -1 / 1 Range value, completing a cos wave at the inputted Hz rate
+- `3` / `£` 0 / 1 Range value, completing a cos wave at the inputted Hz rate
+
+This can be useful for creating phasers using an allpass filter, and just playing with sound.
 
 # Contributing
 feel free to contribute :) below is a list of features i wanna work on. the codes a bit of a mess but its pretty readable. try and use the same architecture and not change it too massively unless otherwise stated in the planned features!!
@@ -117,14 +125,14 @@ who the fuck is claude brah 😂😂😂😂
 - [x] Filter Node
 - [x] Delay Node
 - [x] Envelope Modulation
-- [ ] Frequency Modulation
+- [X] Frequency Modulation
 - [X] White Noise
 	- [x] Extrapolate code from OscillatorNode to create a generic PlayableVisibleAudioNode class for noise, oscillators, audio files, etc. 
 - [x] WaveShaper Node
 - [x] Convolver Node
 - [x] Compressor Node
 - [ ] LFO Node
-- [ ] Sound File Node
+- [X] Sound File Node
 - [x] Sequencer Node
 - [ ] Custom Node API
 - [ ] Clone Button
