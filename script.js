@@ -897,6 +897,64 @@ class VisibleSequenceNode extends VisibleAudioNode {
 
 }
 
+
+class VisibleMultiSequenceNode extends VisibleAudioNode {
+    constructor(id, template, ctx) {
+        super(id, "Multi Sequence", true, true, template, ctx)
+        this.cNodeType = "time";
+        this.sequence = [];
+        this.attributes = [
+            new PlayerNodeAttribute("Sequence", 0, (v) => {
+                this.sequence = v.split("").map((v) => parseInt(v));
+            })
+        ]
+        this.stringNodeName = "msequence"
+        this.oscillators = []
+    }
+
+    disconnect(other) {
+        this.oscillators = this.oscillators.filter((v) => v.id != other.id)
+        if (this.connectSvg[other.id]) {
+            this.connectSvg[other.id].remove();
+            delete this.connectSvg[other.id]
+        }
+
+    }
+
+    cleanup() {
+        Object.keys(this.connectSvg).forEach((v) => {
+            this.connectSvg[v].remove();
+            delete this.connectSvg[v]
+        })
+        Object.values(activeNodes).forEach((v) => {
+            v.disconnect(this);
+        })
+        this.osc = []
+    }
+
+    connect(svg, other) {
+        if (!(other instanceof VisibleAudioSourceNode)) return false;
+        this.connectSvg[other.id] = svg;
+        svg.setAttribute("data-from", this.id)
+        svg.setAttribute("data-to", other.id)
+        svg.addEventListener("click", (ev) => {
+        })
+        this.oscillators.push(other);
+    }
+
+    beat(resolution, beat) {
+        var seq = this.sequence[beat % resolution];
+        if (seq != 0 && this.oscillators[seq - 1]) {
+            this.oscillators[seq - 1].oneShot()
+        }
+
+    }
+
+}
+
+
+
+
 function getPortCoords(nodeEl, selector) {
     const btn = nodeEl.querySelector(selector);
     const rect = btn.getBoundingClientRect();
@@ -1043,7 +1101,7 @@ class VisibleBPMNode extends VisibleAudioNode {
     }
 
     connect(svg, other) {
-        if (!(other instanceof VisibleCellNode) && !(other instanceof VisibleSequenceNode)) return false;
+        if (!(other instanceof VisibleCellNode) && !(other instanceof VisibleSequenceNode) && !(other instanceof VisibleMultiSequenceNode)) return false;
         this.connectSvg[other.id] = svg;
         svg.setAttribute("data-from", this.id)
         svg.setAttribute("data-to", other.id)
@@ -1421,6 +1479,9 @@ function deserializeNode(nodeJson, nodeTemplate, audioCtx, nodeContainer, leftOf
         case "sequence":
             activeNodes[uuid] = new VisibleSequenceNode(uuid, nodeTemplate, audioCtx);
             break;
+        case "msequence":
+            activeNodes[uuid] = new VisibleMultiSequenceNode(uuid, nodeTemplate, audioCtx);
+            break;
         case "dummy":
             activeNodes[uuid] = new DummyTimingNode(uuid, nodeTemplate, audioCtx);
             break;
@@ -1664,6 +1725,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 activeNodes[uuid] = new VisibleSequenceNode(uuid, nodeTemplate, audioCtx);
                 nodeContainer.appendChild(activeNodes[uuid].make())
                 break;
+            case "msequence":
+                activeNodes[uuid] = new VisibleMultiSequenceNode(uuid, nodeTemplate, audioCtx);
+                nodeContainer.appendChild(activeNodes[uuid].make())
+                break
             case "dummy":
                 activeNodes[uuid] = new DummyTimingNode(uuid, nodeTemplate, audioCtx);
                 nodeContainer.appendChild(activeNodes[uuid].make())
